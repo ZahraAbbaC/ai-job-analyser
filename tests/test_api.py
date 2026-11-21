@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from src.main import app
 from unittest.mock import patch
-from src.models import AIJobAnalysis
+from src.models import AIJobAnalysis, JobMatchResult
 from src.exceptions import AIServiceError
 
 
@@ -125,5 +125,38 @@ def test_ai_analyse_job_handles_service_failure():
         )
         assert response.status_code == 503
         assert response.json() == {"detail": "AI service is temporarily unavailable"}
+
+
+def test_match_job_endpoint_success():
+    with patch('src.main.match_job') as mock_match:
+        mock_match.return_value = JobMatchResult(
+            answer= "The candidate is a partial match",
+            skill_match={
+                "matched_skills": ["python"],
+                "missing_skills": ["aws"],
+                "match_percentage": 50.0,
+            },
+            iterations=3,
+            status="completed"
+        )
+        response = client.post(
+            "/ai/match-job",
+            json={"description": "Backend Engineer requiring Python and AWS."},
+        )
+        assert response.status_code == 200
+        assert response.json() == mock_match.return_value.model_dump()
+        mock_match.assert_called_once_with("Backend Engineer requiring Python and AWS.")
+
+
+# test input validation for the match_job endpoint
+def test_match_job_endpoint_rejects_empty_description():
+    with patch('src.main.match_job') as mock_match:
+        response = client.post(
+            "/ai/match-job",
+            json={"description": "   "},
+        )
+        assert response.status_code == 422
+        mock_match.assert_not_called()
+
 
 

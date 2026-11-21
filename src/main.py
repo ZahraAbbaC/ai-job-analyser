@@ -3,6 +3,8 @@ from src.analyser import analyse_job
 from src.ai_analyser import analyse_job_with_ai
 from src.models import JobDescription, JobAnalysis, AIJobAnalysis
 from src.exceptions import AIServiceError
+from src.job_matcher import match_job
+from src.models import JobMatchResult
 
 
 app = FastAPI()
@@ -23,6 +25,7 @@ def analyse_job_endpoint(job: JobDescription):
     analysis_result = analyse_job(job.description)
     return analysis_result
 
+
 @app.post("/ai/analyse-job", response_model=AIJobAnalysis)
 def ai_analyse_job_endpoint(job: JobDescription):
     try:
@@ -32,3 +35,6 @@ def ai_analyse_job_endpoint(job: JobDescription):
         raise HTTPException(status_code=503, detail="AI service is temporarily unavailable")
 
 
+@app.post("/ai/match-job", response_model=JobMatchResult)
+def match_job_endpoint(job: JobDescription):
+    return match_job(job.description)

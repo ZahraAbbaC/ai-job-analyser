@@ -1,5 +1,5 @@
 from pydantic import BaseModel, StringConstraints
-from typing import Annotated
+from typing import Annotated, Any
 
 
 NonEmptyString = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
@@ -23,3 +23,10 @@ class AIJobAnalysis(BaseModel):
     required_skills: list[str]
     optional_skills: list[str]
     responsibilities: list[str]
+
+
+class JobMatchResult(BaseModel):
+    answer: str
+    skill_match: dict[str, Any] | None
+    iterations: int
+    status: str

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from src.job_matcher import match_job
+from src.models import JobMatchResult
 from src.tools import get_candidate_profile
 
 
@@ -52,7 +53,10 @@ def test_match_job_passes_tool_result_back_to_model():
 
         result = match_job("Junior Backend Engineer requiring Python.")
 
-    assert result == "Job evaluation complete"
+    assert isinstance(result, JobMatchResult)
+    assert result.answer == "Job evaluation complete"
+    assert result.status == "completed"
+    assert result.iterations == 2
     assert mock_create.call_count == 2
 
     second_call_input = mock_create.call_args_list[1].kwargs["input"]
@@ -98,7 +102,10 @@ def test_match_job_reuses_cached_candidate_profile():
 
             result = match_job("Junior Backend Engineer requiring Python.")
 
-    assert result == "Job evaluation complete"
+    assert isinstance(result, JobMatchResult)
+    assert result.answer == "Job evaluation complete"
+    assert result.status == "completed"
+    assert result.iterations == 3
     assert mock_create.call_count == 3
     assert mock_execute.call_count == 1  # Ensures that the tool was only called once, demonstrating caching
 

@@ -8,6 +8,7 @@ from src.tools import (
     skill_match_tool, 
     execute_tool
 )
+from src.models import JobMatchResult
 
 
 load_dotenv()  # Load environment variables from .env file
@@ -75,7 +76,13 @@ def match_job(description: str):
                 )
             state["status"] = "completed"
             print("==== Final State ====,/n", state)
-            return response.output_text  # return the final output text if no more tool calls are needed
+            
+            return JobMatchResult(
+                answer=response.output_text,
+                skill_match=state["skill_match"],
+                iterations=state["iterations"],
+                status=state["status"]
+            )
 
 
         for item in tool_calls:
