@@ -136,8 +136,9 @@ def test_match_job_rejects_malformed_tool_arguments():
         output=[
             SimpleNamespace(
                 type="function_call",
-                name="get_candidate_profile",
-                arguments="{malformed_json: true}",  # Malformed JSON
+                name="calculate_skill_match",
+                # arguments="{malformed_json: true}",  # Malformed JSON
+                arguments='{"required_skills": ["Python"], "candidate_skills": ',
                 call_id="call_1"
             )
         ],
@@ -149,7 +150,7 @@ def test_match_job_rejects_malformed_tool_arguments():
 
         with pytest.raises(
             AgentExecutionError,
-            match="Invalid JSON arguments for tool get_candidate_profile",
+            match="Invalid JSON arguments for tool calculate_skill_match",
         ):
             match_job("Junior Backend Engineer requiring Python.")
 
