@@ -3,6 +3,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from src.exceptions import AgentExecutionError
 from src.job_matcher import match_job
 from src.models import JobMatchResult
 from src.tools import get_candidate_profile
@@ -81,7 +82,7 @@ def test_match_job_stops_after_max_iterations():
         
         mock_create.return_value = first_response
 
-        with pytest.raises(RuntimeError, match="Maximum iterations reached."):
+        with pytest.raises(AgentExecutionError, match="Maximum iterations reached."):
             match_job("Junior Backend Engineer requiring Python.")
         
         assert mock_create.call_count == 5
@@ -127,3 +128,31 @@ def test_match_job_reuses_cached_candidate_profile():
     ) # verifies that both results contained identical data.
 
     assert json.loads(function_outputs[0]["output"]) == expected_profile # combined with the previous assertion, verifies that the cached result matches the expected candidate profile data.
+
+
+def test_match_job_rejects_malformed_tool_arguments():
+    malformed_response = SimpleNamespace(
+        status="completed",
+        output=[
+            SimpleNamespace(
+                type="function_call",
+                name="get_candidate_profile",
+                arguments="{malformed_json: true}",  # Malformed JSON
+                call_id="call_1"
+            )
+        ],
+        output_text=""
+    )
+
+    with patch("src.job_matcher.client.responses.create") as mock_create:
+        mock_create.return_value = malformed_response
+
+        with pytest.raises(
+            AgentExecutionError,
+            match="Invalid JSON arguments for tool get_candidate_profile",
+        ):
+            match_job("Junior Backend Engineer requiring Python.")
+
+        assert mock_create.call_count == 1
+        
+    

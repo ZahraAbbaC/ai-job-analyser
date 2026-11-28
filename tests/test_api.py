@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from src.main import app
 from unittest.mock import patch
 from src.models import AIJobAnalysis, JobMatchResult
-from src.exceptions import AIServiceError
+from src.exceptions import AIServiceError, AgentExecutionError
 
 
 client = TestClient(app)
@@ -159,4 +159,13 @@ def test_match_job_endpoint_rejects_empty_description():
         mock_match.assert_not_called()
 
 
-
+def test_match_job_endpoint_agent_failure():
+    with patch('src.main.match_job') as mock_match:
+        mock_match.side_effect = AgentExecutionError("Maximum iterations reached.")
+        response = client.post(
+            "/ai/match-job",
+            json={"description": "Backend Engineer requiring Python and AWS."},
+        )
+        assert response.status_code == 503
+        assert response.json() == {"detail": "Job matching is temporarily unavailable."}
+        mock_match.assert_called_once_with("Backend Engineer requiring Python and AWS.")

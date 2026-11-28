@@ -9,6 +9,7 @@ from src.tools import (
     execute_tool
 )
 from src.models import JobMatchResult
+from src.exceptions import AgentExecutionError
 
 
 load_dotenv()  # Load environment variables from .env file
@@ -97,8 +98,13 @@ def match_job(description: str):
                 tool_output = state["job_preferences"]
 
             else:
-                tool_output = execute_tool(item.name, item.arguments)
-
+                try:
+                    tool_output = execute_tool(item.name, item.arguments)
+                except json.JSONDecodeError as exc:
+                    raise AgentExecutionError(
+                        f"Invalid JSON arguments for tool {item.name}"
+                    ) from exc
+                
                 if item.name == "get_candidate_profile":
                     state["candidate_profile"] = tool_output
 
@@ -118,7 +124,7 @@ def match_job(description: str):
             )
 
     state["status"] = "max_iterations_reached"
-    raise RuntimeError("Maximum iterations reached.")    
+    raise AgentExecutionError("Maximum iterations reached.")    
 
 
 

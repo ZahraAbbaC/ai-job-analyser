@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from src.analyser import analyse_job
 from src.ai_analyser import analyse_job_with_ai
 from src.models import JobDescription, JobAnalysis, AIJobAnalysis
-from src.exceptions import AIServiceError
+from src.exceptions import AIServiceError, AgentExecutionError
 from src.job_matcher import match_job
 from src.models import JobMatchResult
 
@@ -37,4 +37,11 @@ def ai_analyse_job_endpoint(job: JobDescription):
 
 @app.post("/ai/match-job", response_model=JobMatchResult)
 def match_job_endpoint(job: JobDescription):
-    return match_job(job.description)
+    try:
+        return match_job(job.description)
+    except AgentExecutionError as exc:
+        raise HTTPException(
+            status_code=503, 
+            detail="Job matching is temporarily unavailable.",
+        ) from exc
+        
