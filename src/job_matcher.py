@@ -1,6 +1,7 @@
 import json
 from openai import OpenAI
 from dotenv import load_dotenv
+from pydantic import ValidationError
 from src.agent_state import JobMatchState
 from src.tools import (
     candidate_profile_tool, 
@@ -104,7 +105,11 @@ def match_job(description: str):
                     raise AgentExecutionError(
                         f"Invalid JSON arguments for tool {item.name}"
                     ) from exc
-                
+                except ValidationError as exc:
+                    raise AgentExecutionError(
+                        f"Invalid arguments for tool {item.name}"
+                    ) from exc
+
                 if item.name == "get_candidate_profile":
                     state["candidate_profile"] = tool_output
 

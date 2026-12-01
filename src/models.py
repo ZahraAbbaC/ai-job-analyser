@@ -1,4 +1,4 @@
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from typing import Annotated, Any
 
 
@@ -30,3 +30,9 @@ class JobMatchResult(BaseModel):
     skill_match: dict[str, Any] | None
     iterations: int
     status: str
+
+
+class SkillMatchArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # Forbid extra fields
+    required_skills: list[str]
+    candidate_skills: list[str]

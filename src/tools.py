@@ -1,5 +1,7 @@
 import json
 
+from src.models import SkillMatchArguments
+
 
 def get_candidate_profile():
     return {
@@ -123,7 +125,11 @@ def execute_tool(name: str, arguments: str):
     elif name == "get_job_preferences":
         return get_job_preferences()
     elif name == "calculate_skill_match":
-        return calculate_skill_match(args['required_skills'], args['candidate_skills'])
+        validated_args = SkillMatchArguments.model_validate(args) # if the arguments don't conform to the model, Pydantic raises a ValidationError.
+        return calculate_skill_match(
+            validated_args.required_skills, 
+            validated_args.candidate_skills
+        )
     else:
         raise ValueError(f"Unknown tool : {name}")
 
