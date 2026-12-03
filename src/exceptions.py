@@ -5,3 +5,7 @@ class AIServiceError(Exception):
 class AgentExecutionError(Exception):
     """Raised when an agent cannot complete its execution."""
     pass
+
+class UnknownToolError(Exception):
+    """Raised when an unregistered tool is requested."""
+    pass

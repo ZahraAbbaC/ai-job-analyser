@@ -3,7 +3,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from src.exceptions import AgentExecutionError
+from src.exceptions import AgentExecutionError, UnknownToolError
 from src.job_matcher import match_job
 from src.models import JobMatchResult
 from src.tools import get_candidate_profile
@@ -192,3 +192,28 @@ def test_match_job_rejects_invalid_tool_arguments(arguments):
 
         assert isinstance(exc_info.value.__cause__, ValidationError)
         assert mock_create.call_count == 1
+
+
+def test_match_job_rejects_unknown_tool():
+    unknown_tool_response = SimpleNamespace(
+        status="completed",
+        output=[
+            SimpleNamespace(
+                type="function_call",
+                name="some_unknown_tool",
+                arguments="{}",
+                call_id="call_1",
+            )
+        ],
+        output_text="",
+    )
+
+    with patch("src.job_matcher.client.responses.create") as mock_create:
+        mock_create.return_value = unknown_tool_response
+
+        with pytest.raises(AgentExecutionError) as exc_info:
+            match_job("Junior Backend Engineer requiring Python.")
+
+    assert isinstance(exc_info.value.__cause__, UnknownToolError)
+    assert mock_create.call_count == 1
+    

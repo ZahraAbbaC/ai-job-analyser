@@ -1,6 +1,7 @@
 import json
 
 from src.models import SkillMatchArguments
+from src.exceptions import UnknownToolError
 
 
 def get_candidate_profile():
@@ -131,5 +132,5 @@ def execute_tool(name: str, arguments: str):
             validated_args.candidate_skills
         )
     else:
-        raise ValueError(f"Unknown tool : {name}")
+        raise UnknownToolError(f"Unknown tool : {name}")
 

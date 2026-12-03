@@ -10,7 +10,7 @@ from src.tools import (
     execute_tool
 )
 from src.models import JobMatchResult
-from src.exceptions import AgentExecutionError
+from src.exceptions import AgentExecutionError, UnknownToolError
 
 
 load_dotenv()  # Load environment variables from .env file
@@ -108,6 +108,10 @@ def match_job(description: str):
                 except ValidationError as exc:
                     raise AgentExecutionError(
                         f"Invalid arguments for tool {item.name}"
+                    ) from exc
+                except UnknownToolError as exc:
+                    raise AgentExecutionError(
+                        f"Unknown tool requested: {item.name}"
                     ) from exc
 
                 if item.name == "get_candidate_profile":
