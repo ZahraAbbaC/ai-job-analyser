@@ -7,7 +7,8 @@ from src.tools import (
     candidate_profile_tool, 
     job_preferences_tool, 
     skill_match_tool, 
-    execute_tool
+    execute_tool,
+    validate_tool_arguments
 )
 from src.models import JobMatchResult
 from src.exceptions import AgentExecutionError, UnknownToolError
@@ -91,38 +92,40 @@ def match_job(description: str):
             print(f"Function call detected: {item.name}")
             print("arguments:", item.arguments)
 
-            # cache tool outputs to avoid redundant calls and update the state accordingly
-            if item.name == "get_candidate_profile" and state["candidate_profile"] is not None:
-                tool_output = state["candidate_profile"]
+            try:
+                validated_args = validate_tool_arguments(item.name, item.arguments)
 
-            elif item.name == "get_job_preferences" and state["job_preferences"] is not None:
-                tool_output = state["job_preferences"]
+                # cache tool outputs to avoid redundant calls and update the state accordingly
+                if item.name == "get_candidate_profile" and state["candidate_profile"] is not None:
+                    tool_output = state["candidate_profile"]
 
-            else:
-                try:
-                    tool_output = execute_tool(item.name, item.arguments)
-                except json.JSONDecodeError as exc:
-                    raise AgentExecutionError(
-                        f"Invalid JSON arguments for tool {item.name}"
-                    ) from exc
-                except ValidationError as exc:
-                    raise AgentExecutionError(
-                        f"Invalid arguments for tool {item.name}"
-                    ) from exc
-                except UnknownToolError as exc:
-                    raise AgentExecutionError(
-                        f"Unknown tool requested: {item.name}"
-                    ) from exc
+                elif item.name == "get_job_preferences" and state["job_preferences"] is not None:
+                    tool_output = state["job_preferences"]
 
-                if item.name == "get_candidate_profile":
-                    state["candidate_profile"] = tool_output
+                else:
+                    tool_output = execute_tool(item.name, validated_args)
 
-                elif item.name == "get_job_preferences":
-                    state["job_preferences"] = tool_output
+                    if item.name == "get_candidate_profile":
+                        state["candidate_profile"] = tool_output
 
-                elif item.name == "calculate_skill_match":
-                    state["skill_match"] = tool_output
+                    elif item.name == "get_job_preferences":
+                        state["job_preferences"] = tool_output
 
+                    elif item.name == "calculate_skill_match":
+                        state["skill_match"] = tool_output
+
+            except json.JSONDecodeError as exc:
+                raise AgentExecutionError(
+                    f"Invalid JSON arguments for tool {item.name}"
+                ) from exc
+            except ValidationError as exc:
+                raise AgentExecutionError(
+                    f"Invalid arguments for tool {item.name}"
+                ) from exc
+            except UnknownToolError as exc:
+                raise AgentExecutionError(
+                    f"Unknown tool requested: {item.name}"
+                ) from exc
 
             input_list.append(
                 {

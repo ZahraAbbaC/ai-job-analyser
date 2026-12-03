@@ -1,6 +1,6 @@
 import json
 
-from src.models import SkillMatchArguments
+from src.models import EmptyToolArguments, SkillMatchArguments
 from src.exceptions import UnknownToolError
 
 
@@ -117,20 +117,41 @@ skill_match_tool = {
 }
 
 
-#TODO: replace with tool registry later to avoid hardcoding tool names in execute_tool 
-def execute_tool(name: str, arguments: str):
+def validate_tool_arguments(
+    name: str,
+    arguments: str,
+) -> EmptyToolArguments | SkillMatchArguments:
+
     args = json.loads(arguments)
+
+    if name in ("get_candidate_profile", "get_job_preferences"):
+        return EmptyToolArguments.model_validate(args)
+
+    elif name == "calculate_skill_match":
+        return SkillMatchArguments.model_validate(args)
+
+    else:
+        raise UnknownToolError(f"Unknown tool: {name}")
+
+
+#TODO: replace with tool registry later to avoid hardcoding tool names in execute_tool 
+def execute_tool(name: str, arguments: EmptyToolArguments | SkillMatchArguments):
 
     if name == "get_candidate_profile":
         return get_candidate_profile()
+    
     elif name == "get_job_preferences":
         return get_job_preferences()
+    
     elif name == "calculate_skill_match":
-        validated_args = SkillMatchArguments.model_validate(args) # if the arguments don't conform to the model, Pydantic raises a ValidationError.
+        if not isinstance(arguments, SkillMatchArguments):
+            raise TypeError("Expected SkillMatchArguments")
+
         return calculate_skill_match(
-            validated_args.required_skills, 
-            validated_args.candidate_skills
+            required_skills=arguments.required_skills,
+            candidate_skills=arguments.candidate_skills,
         )
+    
     else:
         raise UnknownToolError(f"Unknown tool : {name}")
 

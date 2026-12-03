@@ -216,4 +216,76 @@ def test_match_job_rejects_unknown_tool():
 
     assert isinstance(exc_info.value.__cause__, UnknownToolError)
     assert mock_create.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        '{"unexpected": true}',
+        '[]',
+        'null',
+        '42',
+    ],
+)
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        "get_candidate_profile",
+        "get_job_preferences",
+    ],
+)
+def test_match_job_rejects_invalid_empty_tool_arguments(tool_name, arguments):
+    invalid_empty_tool_response = SimpleNamespace(
+        status="completed",
+        output=[
+            SimpleNamespace(
+                type="function_call",
+                name=tool_name,
+                arguments=arguments,
+                call_id="call_1"
+            )
+        ],
+        output_text=""
+    )
+    with patch("src.job_matcher.client.responses.create") as mock_create:
+        mock_create.return_value = invalid_empty_tool_response
+
+        with pytest.raises(
+            AgentExecutionError,
+            match=f"Invalid arguments for tool {tool_name}",
+        )as exc_info:
+            match_job("Junior Backend Engineer requiring Python.")
+
+        assert isinstance(exc_info.value.__cause__, ValidationError)
+        assert mock_create.call_count == 1
+
+
+def test_match_job_validates_cached_tool_arguments():
+    invalid_cached_response = SimpleNamespace(
+        status="completed",
+        output=[
+            SimpleNamespace(
+                type="function_call",
+                name="get_candidate_profile",
+                arguments='{"unexpected": true}',
+                call_id="call_2",
+            )
+        ],
+        output_text="",
+    )
+
+    with patch("src.job_matcher.client.responses.create") as mock_create:
+        with patch("src.job_matcher.execute_tool") as mock_execute:
+            mock_create.side_effect = [first_response, invalid_cached_response]
+            mock_execute.return_value = {"name": "Test Candidate"}
+
+            with pytest.raises(
+                AgentExecutionError,
+                match="Invalid arguments for tool get_candidate_profile",
+            ) as exc_info:
+                match_job("Junior Backend Engineer requiring Python.")
+
+    assert isinstance(exc_info.value.__cause__, ValidationError)
+    assert mock_execute.call_count == 1
+    assert mock_create.call_count == 2
     
