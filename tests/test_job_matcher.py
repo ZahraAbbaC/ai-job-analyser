@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from src.exceptions import AgentExecutionError, UnknownToolError
 from src.job_matcher import match_job
-from src.models import JobMatchResult
+from src.models import JobMatchResult, SkillMatchArguments
 from src.tools import get_candidate_profile
 from pydantic import ValidationError
 
@@ -166,6 +166,10 @@ def test_match_job_rejects_malformed_tool_arguments():
         '{"required_skills": "Python", "candidate_skills": []}',
         '[]',
         '{"required_skills": [], "candidate_skills": [], "extra": true}',
+        '{"required_skills": [""], "candidate_skills": ["Python"]}',
+        '{"required_skills": ["   "], "candidate_skills": ["Python"]}',
+        '{"required_skills": ["Python"], "candidate_skills": [""]}',
+        '{"required_skills": ["Python"], "candidate_skills": ["   "]}',
     ],
 )
 def test_match_job_rejects_invalid_tool_arguments(arguments):
@@ -192,6 +196,36 @@ def test_match_job_rejects_invalid_tool_arguments(arguments):
 
         assert isinstance(exc_info.value.__cause__, ValidationError)
         assert mock_create.call_count == 1
+
+
+def test_skill_match_arguments_normalise_whitespace():
+    skill_match_response = SimpleNamespace(
+        status="completed",
+        output=[
+            SimpleNamespace(
+                type="function_call",
+                name="calculate_skill_match",
+                arguments='{"required_skills": ["  Python  "], "candidate_skills": ["   Python"]}',
+                call_id="call_1",
+            )
+        ],
+        output_text="",
+    )
+
+    with patch("src.job_matcher.client.responses.create") as mock_create:
+        with patch("src.job_matcher.execute_tool") as mock_execute:
+            mock_create.side_effect = [skill_match_response, last_response]
+            mock_execute.return_value = {}
+
+            match_job("Junior Backend Engineer requiring Python.")
+
+    mock_execute.assert_called_once()
+
+    validated_arguments = mock_execute.call_args.args[1]
+
+    assert isinstance(validated_arguments, SkillMatchArguments)
+    assert validated_arguments.required_skills == ["Python"]
+    assert validated_arguments.candidate_skills == ["Python"]
 
 
 def test_match_job_rejects_unknown_tool():

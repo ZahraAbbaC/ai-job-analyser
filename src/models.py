@@ -34,8 +34,8 @@ class JobMatchResult(BaseModel):
 
 class SkillMatchArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")  # Forbid extra fields
-    required_skills: list[str]
-    candidate_skills: list[str]
+    required_skills: list[NonEmptyString]
+    candidate_skills: list[NonEmptyString]
 
 
 class EmptyToolArguments(BaseModel):
